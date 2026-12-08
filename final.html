@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Practice – Digital Forensics Part 2</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap" id="main"></main>
+<script>
+window.PAGE = {
+  id: "final",
+  title: "Final Exam Practice",
+  intro: `\u003cp>50 new multiple-choice questions mixing all four modules, then 20 short-answer questions with model answers.\u003c/p>
+<div class="box"><b>Jump to</b><a href="#mcq">50 MCQ</a> · <a href="#short">20 Short answers</a></div>`,
+  prev: ["chapter4.html", "Previous Chapter"],
+  next: ["index.html", "Back to Home"],
+  finalQuiz: [
+    ["An investigator powers off a suspect PC before collecting anything. What is lost?", "Volatile data such as RAM, processes and network connections", "Emails on the hard drive", "Files on a USB drive", "Prefetch files"],
+    ["Which tool lists the files opened on a host through remote login?", "NetworkOpenedFiles", "ChromeCacheView", "DriveLetterView", "DumpChk"],
+    ["To map running processes to the ports they use, run:", "netstat -a -n -o", "ipconfig /all", "nbtstat -c", "net file"],
+    ["Which tool checks whether a NIC is in promiscuous mode?", "PromiscDetect", "PsLoggedOn", "Tasklist", "Exiv2"],
+    ["Which ESE file stores Internet Explorer 10 cache, history and cookies?", "WebCacheV01.dat", "Windows.edb", "DataStore.edb", "contacts.edb"],
+    ["Which tool parses .edb database files?", "ESEDatabaseView", "Wireshark", "Kippo", "SysTools MailPro+"],
+    ["A suspect copied files to a USB drive that is now unplugged. Which tool can still show the drive was connected?", "DriveLetterView", "Process Explorer", "netstat", "Redline"],
+    ["Which Windows 10 dump contains the most memory?", "Complete memory dump", "Small memory dump", "Kernel memory dump", "Automatic memory dump"],
+    ["Which tool analyses a RAM dump to find malicious processes and connections?", "Redline", "IECacheView", "ExifTool", "nbtstat"],
+    ["Which registry hive contains all actively loaded user profiles?", "HKEY_USERS", "HKEY_CURRENT_USER", "HKEY_CLASSES_ROOT", "HKEY_CURRENT_CONFIG"],
+    ["Which HKLM subkey holds hardware driver and service configuration?", "System", "SAM", "Software", "Default"],
+    ["The registry cell that holds a value and its data is the:", "Value cell", "Key cell", "Subkey list cell", "Security descriptor cell"],
+    ["Which tool shows Chrome cookies, including HTTP-only and secure flags?", "ChromeCookiesView", "ChromeHistoryView", "MZCookiesView", "BrowsingHistoryView"],
+    ["Which tool views Edge browsing history?", "BrowsingHistoryView", "MZHistoryView", "ChromeHistoryView", "EdgeCacheDump"],
+    ["Prefetch data is recorded for up to the first ___ seconds after an app starts.", "10", "60", "1", "120"],
+    ["The prefetch DWORD at offset 120 stores the:", "Last time the application ran (UTC)", "Run count", "File size", "Process ID"],
+    ["The registry key that controls prefetching is under:", "...\\MemoryManagement\\PrefetchParameters", "HKEY_CLASSES_ROOT\\Prefetch", "HKEY_CURRENT_USER\\Software", "SAM\\Domains"],
+    ["FAT file systems store MAC times in:", "Local time", "UTC", "Unix epoch", "GMT+4 always"],
+    ["A PDF's metadata can be viewed in Acrobat Reader via:", "File → Properties", "Edit → Find", "View → Zoom", "Help → About"],
+    ["Network forensics is mainly about:", "Capturing, recording and analysing network events", "Repairing hardware", "Writing malware", "Designing websites"],
+    ["Which TCP/IP layer protocols include IP, ICMP and ARP?", "Internet layer", "Application layer", "Transport layer", "Network access layer"],
+    ["When reviewing IDS alert data, investigators must watch out for:", "False positives", "Typing errors", "Printer logs", "EXIF data"],
+    ["Which event correlation step comes right after aggregation?", "Event masking", "Root cause analysis", "Normalization", "Data reduction"],
+    ["Which is an event correlation approach listed in the module?", "Codebook-based", "Prefetch-based", "Cookie-based", "EXIF-based"],
+    ["Cisco firewall mnemonic 106016 refers to:", "Deny IP spoof", "Land attack", "Teardrop", "Inbound TCP denied"],
+    ["Green in Check Point logs means:", "Traffic accepted by the firewall", "Blocked", "Suspicious", "Encrypted"],
+    ["Cisco syslog level 5 is:", "Notification", "Warning", "Information", "Error"],
+    ["To link an IP address on a network to a specific computer, check the:", "DHCP logs (IP, host name, MAC)", "Browser cookies", "Prefetch files", "Word metadata"],
+    ["Many SYN packets from many spoofed IPs to one server with no ACK indicates:", "A SYN flood DoS attack", "ARP poisoning", "Normal browsing", "FTP login"],
+    ["To see unsuccessful FTP logins in Wireshark, filter:", "ftp.response.code == 530", "ftp.response.code == 230", "tcp.port==21 && ok", "arp.duplicate-address-detected"],
+    ["Many STATUS_LOGON_FAILURE messages indicate:", "SMB brute-force attempts", "Successful logins", "DNS errors", "XSS"],
+    ["Wireshark's Expert Information is used to find:", "Malformed packets from MAC flooding", "Registry keys", "Email headers", "Apache logs"],
+    ["Which Wireshark filter shows only traffic on Telnet port 23?", "tcp.port==23", "ip.addr==23", "frame.number==23", "tcp.flags==23"],
+    ["Which is NOT a source to collect in a web attack investigation?", "The suspect's music playlist", "Web server logs", "WAF logs", "SIEM logs"],
+    ["Which IIS log field shows the query string of a request?", "cs-uri-query", "cs-uri-stem", "cs-method", "s-port"],
+    ["An Apache combined log's User-agent field reveals the:", "Client's platform and browser", "Server's disk size", "Database password", "MAC address"],
+    ["An Apache status code of 500 in the access log means:", "Internal server error", "Success", "Not found", "Redirect"],
+    ["Which command shows file shares on a remote IP?", "net view <IP>", "net use", "net start", "schtasks.exe"],
+    ["%3Cscript%3Ealert%28XSS%29%3C%2Fscript%3E decodes to:", "\u003cscript>alert(XSS)\u003c/script>", "' or 1=1--", "SELECT * FROM users", "ftp 530"],
+    ["Which regex catches tag-based XSS keywords?", "/(javascript|vbscript|script|embed|object|iframe|frameset)/i", "/((\\%27)|(\\'))union/ix", "/exec(\\s|\\+)+(s|x)p\\w+/ix", "/(\\%23)|(#)/ix"],
+    ["Which regex detects SQL injection on an MSSQL server?", "/exec(\\s|\\+)+(s|x)p\\w+/ix", "/((\\%3C)|<)[^\\n]+((\\%3E)|>)/I", "/(javascript|script)/i", "/((\\%3C)|<)((\\%69)|i)/I"],
+    ["%20 in a URL represents a:", "Space", "Quote", "Slash", "Hash"],
+    ["The MTA's role is to:", "Accept mail from the sender and route it to its destination", "Let users read mail", "Store mail in the mailbox", "Encrypt attachments"],
+    ["Which protocol is used between MTAs?", "SMTP", "POP3", "IMAP", "HTTP"],
+    [".ost files are located by default in:", "AppData\\Local\\Microsoft\\Outlook", "Documents\\Outlook Files", "C:\\Windows\\Prefetch", "inetpub\\logs"],
+    ["Which header field is easiest for a spammer to forge?", "From", "Received", "DKIM-Signature", "Received-SPF result"],
+    ["In a DKIM signature, s= identifies the:", "Selector for the DNS public key", "Sender's domain", "Signature version", "Body hash"],
+    ["In a DKIM signature, bh= is the:", "Hash of the email body (Base64)", "Bounce header", "Browser history", "Base host"],
+    ["An email's Received-SPF shows \"pass\". This means:", "The sending server is authorised for that domain", "The email is spoofed", "The email has no headers", "The attachment is malware"],
+    ["Which tool verifies an email address's MX records without sending mail?", "Email Dossier", "Paraben E3", "MailPro+", "Redline"]
+  ],
+  shortAnswers: [
+    ["What is volatile information? Give five examples and the golden rule for collecting it.", "Data in registers, cache and RAM that is lost on shutdown/reboot. Examples: system time, logged-on users, open files, network connections, running processes, clipboard, command history. Rule: acquire/duplicate memory first, because collection commands can alter evidence."],
+    ["List the tools/commands for logged-on users, open files, network connections and processes.", "Users: PsLoggedOn, net sessions, LogonSessions. Open files: net file, NetworkOpenedFiles. Connections: netstat -ano. Processes: Task Manager, Tasklist, PsList, Process Explorer."],
+    ["What is the ESE database? Name three .edb files and the parsing tool.", "Extensible Storage Engine (JET Blue), used by Active Directory, Windows Mail, Search and Update. Files: Windows.edb (search index), DataStore.edb (updates), contacts.edb; WebCacheV01.dat (IE10). Tool: ESEDatabaseView (or ViewESE)."],
+    ["Describe the steps for collecting slack space.", "Connect to the target and select the media → create a bit-level copy → verify the copy with a hash → investigate with keyword search, hash analysis, file signature analysis and EnCase EnScripts. DriveSpy collects slack from a whole partition."],
+    ["Name the five registry hives, what each holds, and which are volatile.", "HKLM: system hardware/software config (non-volatile). HKU: all loaded profiles (non-volatile). HKCU: current user's profile (volatile). HKCC: startup hardware profile (volatile). HKCR: file-type/application associations (volatile)."],
+    ["Compare static and live registry analysis.", "Static: examine registry files from the evidence image in C:\\Windows\\System32\\config. Live: use the registry editor or FTK Imager (File → Obtain Protected Files) to capture registry files from a running system."],
+    ["Give the history and cookie locations for Firefox, and the matching NirSoft tools.", "Roaming\\Mozilla\\Firefox\\Profiles\\xxx.default\\places.sqlite (history) and cookies.sqlite (cookies); cache in Local\\...\\cache2. Tools: MZHistoryView, MZCookiesView, MZCacheView."],
+    ["What do prefetch files reveal, and what do offsets 144 and 120 contain?", "They show that a program ran (even after deletion), how many times and when. Offset 144 = run count; offset 120 = last run time (UTC). EnablePrefetcher 0–3 controls whether prefetching is on."],
+    ["Explain MAC times and how copying vs moving changes them.", "Modified, Accessed, Created. FAT uses local time; NTFS uses UTC. Copy: modification date kept, creation date set to now. Move: both dates kept."],
+    ["List the four types of network-based evidence.", "Full content data (PCAP packets: tcpdump/Wireshark); session data (conversation summary: IPs, ports, start time, bytes); alert data (IDS like Snort/Suricata, watch false positives); statistical data (overall profile: protocols, packet size and rate)."],
+    ["Describe event correlation, its steps and prerequisites.", "Linking events within a time window to reveal a bigger incident. Steps: aggregation → masking → filtering → root cause analysis. Prerequisites: secure (encrypted, authenticated) transmission, normalization into one format, data reduction (remove duplicates)."],
+    ["List Cisco syslog severity levels 0–7.", "0 Emergency, 1 Alert, 2 Critical, 3 Error, 4 Warning, 5 Notification, 6 Information(al), 7 Debugging."],
+    ["How do you detect ARP poisoning and MAC flooding in Wireshark?", "ARP poisoning: warning \"duplicate use of IP detected\"; filter arp.duplicate-address-detected (one IP, two MACs). MAC flooding: Analyze → Expert Information shows malformed packets from many source IPs to one destination with the same TTL."],
+    ["How do you detect FTP and SMB brute-force attacks in Wireshark?", "FTP: ftp.response.code == 530 shows many failed logins from one IP; ftp.response.code == 230 shows a successful login (credentials obtained). SMB: many STATUS_LOGON_FAILURE errors with different usernames."],
+    ["List the 8 steps of the web attack investigation methodology.", "1 Interview; 2 locate, take offline and seize servers; 3 image/duplicate; 4 collect web, app, DB, WAF, system, SIEM and IDS logs and config files; 5 protect integrity with encryption and checksums; 6 analyse working copies and correlate; 7 trace the attacking IP; 8 document every step."],
+    ["Explain the Apache Common Log Format fields.", "%h client IP; %l ident (usually -); %u user ID; %t time received; \"%r\" request line (method, resource, protocol); %>s status code; %b bytes returned. Combined format adds Referer and User-agent."],
+    ["How do you investigate an XSS attack in logs?", "Search web server, IDS and SIEM logs with regex for HTML tags (&lt;script&gt;, &lt;img&gt;) and their hex/double-encoded forms (%3C, %253C). Decode the query string; note the attacker IP, date, injected page and status (200 = processed). Watch for obfuscation: toggle case, hex/double encoding, comments."],
+    ["How do you investigate SQL injection in logs?", "Search IDS, web server and SIEM logs for SQL meta-characters (' -- = ; #) and their hex forms (%27, %3D, %3B, %23), patterns like ' or 1=1--, UNION, and exec xp_cmdshell. Decode; status 200 means it succeeded."],
+    ["Name and describe MUA, MTA, MDA and the ports for SMTP, POP3 and IMAP.", "MUA: email client (Outlook, Gmail). MTA: mail server that routes mail (Sendmail, Postfix, Exim). MDA: delivers to the mailbox (Dovecot). SMTP 25 (sending); POP3 110 (download and delete from server); IMAP 143 / IMAPS 993 (keeps mail on server)."],
+    ["Which header fields reveal a spoofed email?", "Received headers (read bottom-up; can't be forged) show the real origin IP/domain; Return-Path differing from the sender; Received-SPF fail/softfail; a Message-ID whose FQDN doesn't match the sender's mail server (e.g. localhost); DKIM signature problems."]
+  ]
+};
+</script>
+<script src="app.js"></script>
+</body>
+</html>

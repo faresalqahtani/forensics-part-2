@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 1 – Windows Forensics (Module 06)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap" id="main"></main>
+<script>
+window.PAGE = {
+  id: "c1",
+  title: "Chapter 1 · Windows Forensics (Module 06)",
+  intro: `<p>Volatile and non-volatile data, memory and registry analysis, browser cache/cookies/history, and Windows files and metadata.</p>`,
+  prev: ["index.html", "Home"],
+  next: ["chapter2.html", "Next Chapter"],
+  topics: [
+    {
+      title: "Collecting volatile information",
+      html: `
+<ul>
+<li><b>Volatile data</b> lives in <b>registers, cache and RAM</b>. It is <b>lost</b> when the system is shut down or rebooted. It helps build a <b>timeline</b> and find the responsible users.</li>
+<li>Examples: system time, logged-on users, open files, network info and connections, network status, processes, process-to-port mapping, process memory, mapped drives, shares, clipboard, services/drivers, command history.</li>
+<li><b>Rule:</b> acquire (duplicate) the memory <b>first</b>, because the commands you run can change the evidence and make it legally invalid.</li>
+</ul>
+<table>
+<tr><th>What</th><th>Tool / command</th></tr>
+<tr><td>System time</td><td>Gives uptime and when an exploit may have succeeded</td></tr>
+<tr><td>Logged-on users</td><td><b>PsLoggedOn</b> (local + remote users), <b>net sessions</b>, <b>LogonSessions</b> (-p lists processes per session)</td></tr>
+<tr><td>Open files</td><td><b>net file</b>, <b>NetworkOpenedFiles</b> (files opened through remote login)</td></tr>
+<tr><td>NetBIOS name cache</td><td><b>nbtstat -c</b> (NetBIOS name → IP mappings)</td></tr>
+<tr><td>Network connections</td><td><b>netstat -ano</b> (TCP/UDP connections, listening ports, PIDs)</td></tr>
+<tr><td>Processes</td><td>Task Manager, <b>Tasklist</b> (with PIDs), <b>PsList</b> (-x = memory and threads)</td></tr>
+<tr><td>Process-to-port</td><td><b>netstat -a -n -o</b></td></tr>
+<tr><td>Process memory</td><td><b>Process Explorer</b> (handles, DLLs, built-in VirusTotal); dump with ProcDump / Process Dumper</td></tr>
+<tr><td>Network status</td><td><b>ipconfig /all</b>; <b>PromiscDetect</b>/Promqry check for <b>promiscuous mode</b> (a sign of a sniffer)</td></tr>
+</table>`,
+      quiz: [
+        ["Volatile data is stored in:", "Registers, cache and RAM", "The hard disk only", "DVDs and USB drives", "Slack space"],
+        ["Before running commands to collect volatile data, you should:", "Acquire (duplicate) the memory first", "Reboot the system", "Delete temporary files", "Disconnect the hard disk"],
+        ["Which command shows TCP/UDP connections with process IDs?", "netstat -ano", "ipconfig /all", "net file", "dir /o:d"],
+        ["nbtstat -c displays the:", "NetBIOS name cache (name-to-IP mappings)", "Open shared files", "Logged-on users", "Running processes"],
+        ["A network adapter in promiscuous mode may mean:", "A sniffer is running", "The system is idle", "Wi-Fi is off", "The registry is corrupted"]
+      ]
+    },
+    {
+      title: "Collecting non-volatile information",
+      html: `
+<ul>
+<li><b>Non-volatile data</b> stays after shutdown: emails, documents, spreadsheets, "deleted" files. It lives on the hard drive (swap file, <b>slack space</b>, unallocated space), DVDs, USB drives and phone memory.</li>
+<li><b>dir /o:d</b>: lists files by date, which shows the OS install date and recently updated files. Give priority to recently dated files.</li>
+<li><b>ESE database (.edb)</b>, also called <b>JET Blue</b>: used by Active Directory, Windows Mail, Windows Search and Windows Update. Examples:
+  <ul><li><b>Windows.edb</b>: Windows Search index, in C:\\ProgramData\\Microsoft\\Search\\Data\\Applications\\Windows. Can reveal deleted data and encrypted files.</li>
+  <li><b>DataStore.edb</b>: Windows Update information.</li>
+  <li><b>WebCacheV01.dat / V24.dat</b>: Internet Explorer 10 cache, history and cookies.</li>
+  <li><b>contacts.edb</b>, <b>spartan.edb</b> (IE/Edge Favorites), Exchange mailbox databases.</li></ul>
+  Parse them with <b>ESEDatabaseView</b> or ViewESE (it can export to HTML).</li>
+<li><b>DriveLetterView</b>: lists every drive ever connected, even unplugged USBs, so you can find external media used by the suspect.</li>
+<li><b>Slack space</b>: leftover data in a cluster from a deleted file or unused space. Collect it by reading whole clusters (DriveSpy).
+  <br>Steps: connect and select the media → make a <b>bit-level copy</b> → <b>verify with a hash</b> → search (keywords, hash analysis, file signatures, EnCase EnScripts).</li>
+</ul>`,
+      quiz: [
+        ["Which is an example of non-volatile data?", "Emails and documents on the hard drive", "Clipboard contents", "Running processes", "Network connections"],
+        ["ESE database files are also known as:", "JET Blue", "NTFS", "FAT32", "SQLite"],
+        ["Windows Search index data is stored in:", "Windows.edb", "DataStore.edb", "contacts.edb", "spartan.edb"],
+        ["Which tool lists all drives ever connected, even unplugged ones?", "DriveLetterView", "PsList", "nbtstat", "Redline"],
+        ["When collecting slack space, after making a bit-level copy you should:", "Verify the copy with a hash value", "Delete the original", "Reboot the system", "Defragment the drive"]
+      ]
+    },
+    {
+      title: "Windows memory analysis",
+      html: `
+<ul>
+<li>Memory analysis = acquiring a <b>RAM dump</b> and examining it to find <b>hidden rootkits</b>, hidden objects and suspicious processes.</li>
+<li><b>Crash dump</b>: memory contents at the time of a crash. Check it with <b>DumpChk</b>. Windows 10 makes <b>automatic, complete, kernel and small</b> memory dumps. It can show whether a crash was an internal error or a remote attacker exploiting a bug.</li>
+<li><b>Process memory</b>: <b>Userdump.exe</b> (dumps without a debugger and without ending the process), <b>adplus.vbs</b>, <b>Process Dumper (pd.exe)</b>.</li>
+<li><b>RAM acquisition</b> (live): <b>Belkasoft RAM Capturer</b>, <b>FTK Imager</b>. RAM shows running services, accessed files, processes, network info and malware activity.</li>
+<li><b>Redline</b> (FireEye): analyses a RAM dump for malicious activity and builds the incident timeline. Example from the slides: <b>rundll32.exe</b> (PID 1896) connecting to 172.20.20.21 on <b>port 4444</b>, which is suspicious.</li>
+</ul>`,
+      quiz: [
+        ["Memory analysis can help detect:", "Hidden rootkits and suspicious processes", "Only deleted emails", "Printer settings", "Monitor resolution"],
+        ["Which utility checks a Windows crash dump?", "DumpChk", "Tasklist", "nbtstat", "ExifTool"],
+        ["Which tool dumps a process without attaching a debugger or ending it?", "Userdump.exe", "net file", "ipconfig", "DriveLetterView"],
+        ["Which tools capture RAM on a live system?", "Belkasoft RAM Capturer and FTK Imager", "ChromeCacheView and MZHistoryView", "Wireshark and tcpdump", "Exiv2 and IrfanView"],
+        ["In the Redline example, which process connected to port 4444?", "rundll32.exe", "explorer.exe", "svchost.exe", "chrome.exe"]
+      ]
+    },
+    {
+      title: "Windows registry analysis",
+      html: `
+<ul>
+<li>The <b>registry</b> is a hierarchical database of low-level settings for Windows and apps. Every user action is recorded there, so it shows installed software, hardware, USB use, recent files and last-run programs.</li>
+</ul>
+<table>
+<tr><th>Hive</th><th>Contains</th><th>Type</th></tr>
+<tr><td>HKEY_LOCAL_MACHINE (HKLM)</td><td>System configuration: hardware and software settings</td><td>Non-volatile</td></tr>
+<tr><td>HKEY_USERS (HKU)</td><td>All loaded user profiles</td><td>Non-volatile</td></tr>
+<tr><td>HKEY_CURRENT_USER (HKCU)</td><td>Profile of the currently logged-on user</td><td>Volatile</td></tr>
+<tr><td>HKEY_CURRENT_CONFIG (HKCC)</td><td>Hardware profile used at startup</td><td>Volatile</td></tr>
+<tr><td>HKEY_CLASSES_ROOT (HKCR)</td><td>Which application opens which file type</td><td>Volatile</td></tr>
+</table>
+<ul>
+<li><b>Cells</b> inside a hive: <b>key cell</b> (key info + <b>LastWrite time</b>), <b>value cell</b>, <b>subkey list cell</b>, <b>value list cell</b>, <b>security descriptor cell</b>.</li>
+<li><b>Static analysis</b>: examine the registry files from the evidence in <b>C:\\Windows\\System32\\config</b>. <b>Live analysis</b>: use the registry editor or FTK Imager (File → Obtain Protected Files).</li>
+<li>HKLM subkeys: <b>SAM</b> (user accounts database), <b>Security</b>, <b>Software</b> (installed apps), <b>System</b> (drivers and services), <b>Default</b> (overridden by the user's <b>NTUSER.dat</b>).</li>
+</ul>`,
+      quiz: [
+        ["Which hive holds the profile of the currently logged-on user?", "HKEY_CURRENT_USER", "HKEY_USERS", "HKEY_CLASSES_ROOT", "HKEY_CURRENT_CONFIG"],
+        ["Which hive maps file types to the applications that open them?", "HKEY_CLASSES_ROOT", "HKEY_LOCAL_MACHINE", "HKEY_USERS", "HKEY_CURRENT_CONFIG"],
+        ["Which registry cell contains the LastWrite time?", "Key cell", "Value cell", "Value list cell", "Security descriptor cell"],
+        ["For static analysis, registry files are found in:", "C:\\Windows\\System32\\config", "C:\\Windows\\Prefetch", "C:\\inetpub\\logs", "C:\\Users\\Public"],
+        ["The SAM subkey contains:", "The local user accounts (security) database", "Browser cookies", "Printer drivers only", "Crash dumps"]
+      ]
+    },
+    {
+      title: "Browser cache, cookies and history",
+      html: `
+<p>Browsers hold evidence of what the user visited and when.</p>
+<table>
+<tr><th>Browser</th><th>Locations</th><th>Tools</th></tr>
+<tr><td><b>Chrome</b></td><td>...\\AppData\\Local\\Google\\Chrome\\User Data\\Default (history and cookies), \\Cache</td><td><b>ChromeCacheView</b>, <b>ChromeCookiesView</b>, <b>ChromeHistoryView</b></td></tr>
+<tr><td><b>Firefox</b></td><td>Local\\...\\Profiles\\xxx.default\\<b>cache2</b>; Roaming\\...\\<b>cookies.sqlite</b>; Roaming\\...\\<b>places.sqlite</b> (history)</td><td><b>MZCacheView</b>, <b>MZCookiesView</b>, <b>MZHistoryView</b></td></tr>
+<tr><td><b>Edge</b></td><td>...\\Microsoft\\Windows\\<b>WebCache</b> (cache), ...\\MicrosoftEdge\\Cookies, ...\\Microsoft\\Windows\\History</td><td><b>IECacheView</b>, <b>EdgeCookiesView</b>, <b>BrowsingHistoryView</b></td></tr>
+</table>
+<ul>
+<li>ChromeHistoryView shows URL, title, visit time, number of visits, <b>typed count</b>, referrer.</li>
+<li>ChromeCookiesView shows host, name, value, secure, HTTP-only, created, last accessed and expiry; it exports to text, CSV, HTML or XML.</li>
+</ul>`,
+      quiz: [
+        ["Firefox browsing history is stored in:", "places.sqlite", "cookies.sqlite", "cache2", "History.edb"],
+        ["Which tool views Chrome's visited pages, including typed count?", "ChromeHistoryView", "ChromeCacheView", "MZCookiesView", "IECacheView"],
+        ["Firefox cookies are stored in:", "cookies.sqlite", "places.sqlite", "WebCache", "NTUSER.dat"],
+        ["Which tools are used for Firefox?", "MZCacheView, MZCookiesView, MZHistoryView", "ChromeCacheView and ChromeHistoryView", "EdgeCookiesView only", "PsList and PsLoggedOn"],
+        ["Edge cache is located under:", "...\\Microsoft\\Windows\\WebCache", "...\\Mozilla\\Firefox\\Profiles", "C:\\Windows\\Prefetch", "C:\\inetpub\\logs"]
+      ]
+    },
+    {
+      title: "Windows files and metadata",
+      html: `
+<ul>
+<li><b>Restore points</b>: created when apps or unsigned drivers are installed, on auto-updates and restores. <b>rp.log</b> records the type, description and <b>creation time</b>, which shows when an app was installed or removed. <b>change.log</b> records file changes; changed files are copied and renamed <b>Axxxxxxx.ext</b>.</li>
+<li><b>Prefetch (.pf)</b> files in <b>C:\\Windows\\Prefetch</b> speed up boot and app launches (data recorded for the first <b>10 seconds</b>). They prove a program was run even after it was deleted.
+  <ul><li>Offset <b>144</b> = <b>number of times</b> the app ran. Offset <b>120</b> = <b>last run time</b> (UTC).</li>
+  <li><b>EnablePrefetcher</b>: 0 = disabled, 1 = application, 2 = boot, 3 = both.</li></ul></li>
+<li><b>Metadata</b> = "data about data": author, organization, computer name, versions, hidden text, GPS, <b>MAC times</b>.
+  <ul><li><b>MAC</b> = <b>Modified, Accessed, Created</b>. <b>FAT</b> stores them in <b>local time</b>; <b>NTFS</b> in <b>UTC</b>.</li>
+  <li><b>Copy</b> a file → modified date kept, <b>creation date becomes now</b>. <b>Move</b> → both dates kept.</li></ul></li>
+<li><b>Images</b>: <b>EXIF</b> data (camera make and model, thumbnails). Tools: Exiv2, IrfanView, ExifTool, ExifReader.</li>
+<li><b>PDF</b>: author, created date, creating app (File → Properties; pdfmeta.pl, pdfdmp.pl). <b>Word</b>: OLE compound documents; keep revisions and the <b>last 10 authors</b> (wmd.pl, oledmp.pl; File → Info → Inspect Document).</li>
+<li>Metadata tools: Metadata Assistant, Paraben P2 Commander, <b>Metashield Analyzer</b> (online).</li>
+</ul>`,
+      quiz: [
+        ["In a prefetch file, the DWORD at offset 144 shows:", "The number of times the application was launched", "The last run time", "The file size", "The user name"],
+        ["EnablePrefetcher value 3 means:", "Both application and boot prefetching are enabled", "Prefetching is disabled", "Only boot prefetching", "Only application prefetching"],
+        ["MAC times stand for:", "Modified, Accessed, Created", "Memory, Address, Cache", "Media Access Control", "Moved, Archived, Copied"],
+        ["When a file is copied on NTFS, which date changes to the current time?", "Creation date", "Modification date", "Both dates", "Neither"],
+        ["Word documents can keep a list of up to the last ___ authors.", "10", "3", "5", "100"]
+      ]
+    }
+  ],
+  review: [
+    ["Why is volatile data collected first?", "It is lost when the system is shut down or rebooted", "It is larger", "It is encrypted", "It is easier to read"],
+    ["Which tool shows users logged on locally and via resources?", "PsLoggedOn", "PsList", "Tasklist", "DumpChk"],
+    ["LogonSessions -p does what?", "Lists the processes running in each logon session", "Prints CSV output", "Deletes sessions", "Shows the NetBIOS cache"],
+    ["Which command shows open shared files on a server?", "net file", "netstat -ano", "nbtstat -c", "ipconfig /all"],
+    ["PsList -x shows:", "Processes, memory information and threads", "Only process names", "Network connections", "Registry hives"],
+    ["Process Explorer has built-in support for:", "VirusTotal", "Wireshark", "Snort", "Splunk"],
+    ["Which command displays the network configuration of all NICs?", "ipconfig /all", "net session", "dir /o:d", "tasklist"],
+    ["DataStore.edb stores information about:", "Windows Updates", "Chrome history", "Exchange mail", "Contacts"],
+    ["Slack space is:", "Leftover data in a cluster from a deleted file or unused space", "The registry", "RAM contents", "The prefetch folder"],
+    ["Which Windows 10 memory dump type is NOT listed in the module?", "Network dump", "Automatic", "Kernel", "Small"],
+    ["Redline is used to:", "Analyse RAM dumps for malicious activity", "View Chrome cookies", "Read EXIF data", "Capture packets"],
+    ["Which hives are non-volatile?", "HKLM and HKU", "HKCU and HKCC", "HKCR only", "All of them"],
+    ["HKEY_CURRENT_CONFIG contains:", "The hardware profile used at startup", "All user profiles", "File associations", "SAM data"],
+    ["The user's NTUSER.dat overrides the settings in the ___ subkey.", "Default", "SAM", "System", "Security"],
+    ["How can registry files be captured from a live system?", "FTK Imager → File → Obtain Protected Files", "ChromeHistoryView", "nbtstat", "Exiv2"],
+    ["Chrome cache is found under:", "...\\Chrome\\User Data\\Default\\Cache", "...\\Firefox\\cache2", "...\\Windows\\WebCache", "...\\Prefetch"],
+    ["rp.log helps the investigator know:", "When an application was installed or removed", "The user's password", "Browser cookies", "RAM contents"],
+    ["NTFS stores MAC times in:", "UTC", "Local time", "Unix epoch only", "No time format"],
+    ["Moving a file on the same NTFS volume:", "Keeps both the modification and creation dates", "Changes the creation date", "Changes the modification date", "Deletes the metadata"],
+    ["Which file type stores EXIF metadata from digital cameras?", "JPEG images", "Word documents", "PDF files", ".edb files"]
+  ]
+};
+</script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 2 – Network Forensics (Module 08)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap" id="main"></main>
+<script>
+window.PAGE = {
+  id: "c2",
+  title: "Chapter 2 · Network Forensics (Module 08)",
+  intro: `<p>Network forensics basics, IoCs and evidence types, event correlation, reading firewall/IDS/honeypot/router/DHCP logs, and finding attacks in traffic with Wireshark.</p>`,
+  prev: ["chapter1.html", "Previous Chapter"],
+  next: ["chapter3.html", "Next Chapter"],
+  topics: [
+    {
+      title: "Network forensics fundamentals",
+      html: `
+<ul>
+<li><b>Network forensics</b> = capturing, recording and analysing network events to find the <b>source of an incident</b>, the <b>intrusion path</b>, the <b>techniques</b> used, and traces and evidence.</li>
+<li><b>Postmortem</b> analysis = investigating an incident that already happened. <b>Real-time</b> analysis = detecting an <b>ongoing</b> attack.</li>
+<li>Common attacks: eavesdropping, data modification, IP spoofing, DoS, MITM, packet sniffing, enumeration, session hijacking, buffer overflow, malware, password attacks, router attacks. Wireless-specific: rogue AP, client misassociation, misconfigured AP, unauthorized association, ad hoc, honeypot AP, AP MAC spoofing, jamming.</li>
+<li><b>IoCs (Indicators of Compromise)</b>: artifacts that show an incident happened. Examples: suspicious <b>URLs</b>, <b>login anomalies</b>, traffic on <b>unusual ports</b>, many requests for the <b>same file</b>, odd <b>user-agent strings</b>, unusual <b>outbound</b> traffic.</li>
+</ul>
+<h3>Where evidence comes from (TCP/IP layers)</h3>
+<table>
+<tr><th>Layer</th><th>Protocols</th><th>Logs from</th></tr>
+<tr><td>Application</td><td>FTP, SMTP, SNMP, DNS</td><td>Servers, desktops, antivirus, databases</td></tr>
+<tr><td>Transport</td><td>TCP, UDP</td><td>Firewall, IDS/IPS, VPN</td></tr>
+<tr><td>Internet</td><td>IP, ICMP, ARP</td><td>Firewall, IDS/IPS</td></tr>
+<tr><td>Network access</td><td>Ethernet, PPP, FDDI, ATM...</td><td>Routers and switches</td></tr>
+</table>
+<h3>Types of network evidence</h3>
+<ul>
+<li><b>Full content</b>: the actual packets (<b>PCAP</b>), analysed with tcpdump and Wireshark.</li>
+<li><b>Session</b>: summary of a conversation: IPs, ports, start time, amount of data.</li>
+<li><b>Alert</b>: from IDS like <b>Snort</b> and Suricata. Watch for <b>false positives</b>.</li>
+<li><b>Statistical</b>: overall traffic profile: protocols, average packet size and rate.</li>
+</ul>`,
+      quiz: [
+        ["Investigating an incident that has already happened is:", "Postmortem analysis", "Real-time analysis", "Event masking", "Normalization"],
+        ["Which is an example of an IoC?", "Unusual outbound network traffic", "A normal login at 9 am", "A software update from the vendor", "A printer test page"],
+        ["Actual captured packets (PCAP) are called:", "Full content data", "Session data", "Alert data", "Statistical data"],
+        ["Alert data comes from tools such as:", "Snort and Suricata", "Wireshark and tcpdump", "ipconfig and netstat", "Exiv2 and ExifTool"],
+        ["Routers and switches provide logs at which TCP/IP layer?", "Network access layer", "Application layer", "Transport layer", "Session layer"]
+      ]
+    },
+    {
+      title: "Event correlation",
+      html: `
+<ul>
+<li><b>Event correlation</b> = linking events that happen within a set time to see how they add up to a bigger incident. Usually done on a log management platform.</li>
+<li><b>Steps</b>: event <b>aggregation</b> → event <b>masking</b> → event <b>filtering</b> → <b>root cause analysis</b>.</li>
+<li><b>Same-platform</b> correlation: one OS across the network (e.g. all Windows). <b>Cross-platform</b>: different OSes and hardware (e.g. Windows clients with a Linux firewall).</li>
+<li><b>Prerequisites</b>:
+  <ul><li><b>Transmission of data</b>: send logs to a central point, <b>encrypted and authenticated</b>.</li>
+  <li><b>Normalization</b>: convert different log formats into one format.</li>
+  <li><b>Data reduction</b>: remove repeated or unneeded data (compress, filter, combine similar events).</li></ul></li>
+<li><b>Approaches</b> (13): graph-based, neural network, codebook, rule-based, field-based, automated field, packet parameter/payload, profile/fingerprint, vulnerability-based, open-port, Bayesian, time/role-based, route correlation.</li>
+</ul>`,
+      quiz: [
+        ["The last step in event correlation is:", "Root cause analysis", "Event aggregation", "Event masking", "Event filtering"],
+        ["Correlation where all systems run the same OS is:", "Same-platform correlation", "Cross-platform correlation", "Route correlation", "Bayesian correlation"],
+        ["Converting different log formats into one common format is:", "Normalization", "Data reduction", "Transmission", "Aggregation"],
+        ["During transmission, log data should be:", "Encrypted and authenticated", "Deleted", "Compressed only", "Printed"],
+        ["Removing repeated data before correlation is called:", "Data reduction", "Normalization", "Masking", "Hashing"]
+      ]
+    },
+    {
+      title: "Firewall, IDS and honeypot logs",
+      html: `
+<ul>
+<li><b>Firewalls</b> are the first entry point and log source/destination, ports, time and priority. Look at timings, suspicious IPs, DNS queries and URLs.</li>
+<li><b>Cisco firewall</b> uses <b>mnemonics</b> (message IDs) with a severity, e.g. <b>106001</b> = inbound TCP connection denied; <b>106016</b> = deny IP <b>spoof</b>; <b>106017</b> = <b>Land attack</b>; <b>106020</b> = <b>teardrop</b> fragment. Logs contain date/time, mnemonic, action, source and destination IP/port, request type.</li>
+<li><b>Check Point</b> log viewer uses colours: <b>red</b> = blocked, <b>orange</b> = suspicious but accepted, <b>green</b> = accepted.</li>
+<li><b>IDS logs</b> (Juniper, Check Point, Snort) help find suspicious packets and probes. Signs of intrusion: requests for known vulnerabilities, broken protocol rules, unexpected elements, repeated unusual activity, address anomalies, mistyped commands. Check Point IPS logs are viewed in <b>SmartView Tracker</b>.</li>
+<li><b>Honeypots</b> are bait systems that lure attackers to learn their techniques. <b>Kippo</b> logs: timestamp, session type, session ID and source IP, message.</li>
+</ul>`,
+      quiz: [
+        ["In Check Point logs, red means:", "The connection was blocked", "The connection was accepted", "Suspicious but accepted", "Encrypted"],
+        ["Cisco firewall message 106017 refers to:", "A Land attack", "A teardrop fragment", "An IP spoof", "A URL filter"],
+        ["Cisco firewalls identify events with:", "Mnemonics (message IDs) and severity", "Colours only", "Emojis", "Port numbers only"],
+        ["A device set up to bait attackers is a:", "Honeypot", "Router", "DHCP server", "Proxy"],
+        ["Kippo is a common:", "Honeypot", "Firewall", "Sniffer", "Browser"]
+      ]
+    },
+    {
+      title: "Router and DHCP logs",
+      html: `
+<ul>
+<li><b>Router logs</b>: date, time, source/destination IP and ports. They help verify attack timestamps. Outgoing logs also show the <b>URL accessed</b> and its IP.</li>
+<li><b>Cisco IOS</b> uses <b>syslog severity levels 0–7</b>:</li>
+</ul>
+<table>
+<tr><th>Level</th><th>Name</th><th>Meaning</th></tr>
+<tr><td>0</td><td>Emergency</td><td>System unusable</td></tr>
+<tr><td>1</td><td>Alert</td><td>Immediate action needed</td></tr>
+<tr><td>2</td><td>Critical</td><td>Critical condition</td></tr>
+<tr><td>3</td><td>Error</td><td>Error condition</td></tr>
+<tr><td>4</td><td>Warning</td><td>Warning condition</td></tr>
+<tr><td>5</td><td>Notification</td><td>Normal but significant</td></tr>
+<tr><td>6</td><td>Information</td><td>Informational</td></tr>
+<tr><td>7</td><td>Debugging</td><td>Debugging messages</td></tr>
+</table>
+<ul>
+<li>Cisco mnemonics like <b>%SEC-6-IPACCESSLOGP</b> = a packet matched an access list (severity 6).</li>
+<li><b>DHCP logs</b> are in <b>C:\\Windows\\System32\\dhcp</b>. Fields: ID, date, time, description, <b>IP address</b>, <b>host name</b>, <b>MAC address</b>. They link an IP address to a specific machine.</li>
+</ul>`,
+      quiz: [
+        ["Cisco syslog level 0 is:", "Emergency", "Debugging", "Warning", "Information"],
+        ["Cisco syslog level 7 is:", "Debugging", "Emergency", "Critical", "Alert"],
+        ["Level 4 in Cisco syslog means:", "Warning", "Error", "Notification", "Alert"],
+        ["DHCP logs on a Windows server are stored in:", "C:\\Windows\\System32\\dhcp", "C:\\inetpub\\logs", "C:\\Windows\\Prefetch", "/var/log/httpd"],
+        ["Which DHCP log field identifies the network adapter hardware?", "MAC address", "Host name", "Event ID", "Description"]
+      ]
+    },
+    {
+      title: "Investigating traffic with sniffers and Wireshark",
+      html: `
+<ul>
+<li>Why investigate traffic: detect ongoing attacks, find which hosts are involved, collect packets as evidence.</li>
+<li><b>Sniffers</b> put the NIC in <b>promiscuous mode</b> to capture all traffic. <b>tcpdump</b> = command-line sniffer (Unix). <b>Wireshark</b> = GUI sniffer, uses <b>WinPcap</b>, with <b>display filters</b>.</li>
+</ul>
+<h3>Wireshark display filters</h3>
+<table>
+<tr><th>Purpose</th><th>Filter</th></tr>
+<tr><td>By protocol</td><td>type arp, http, tcp, udp, dns, ip</td></tr>
+<tr><td>By IP</td><td>ip.addr == 10.0.0.4</td></tr>
+<tr><td>Multiple IPs</td><td>ip.addr == 10.0.0.4 or ip.addr == 10.0.0.5</td></tr>
+<tr><td>A port</td><td>tcp.port==23</td></tr>
+<tr><td>Source or destination</td><td>ip.src==... or ip.dst==...</td></tr>
+</table>
+<h3>Spotting attacks</h3>
+<table>
+<tr><th>Attack</th><th>What you see</th></tr>
+<tr><td><b>SYN flood</b></td><td>Many SYN packets from many (spoofed) IPs to one server, no ACK; check Statistics → Protocol Hierarchy</td></tr>
+<tr><td><b>SYN-FIN flood</b></td><td>Filter <b>tcp.flags==0x003</b>; check Statistics → Capture File Properties</td></tr>
+<tr><td><b>FTP brute force</b></td><td><b>ftp.response.code == 530</b> = failed logins; <b>230</b> = successful login</td></tr>
+<tr><td><b>SMB brute force</b></td><td>Many <b>STATUS_LOGON_FAILURE</b> errors</td></tr>
+<tr><td><b>MAC flooding</b></td><td>Malformed packets (Analyze → <b>Expert Information</b>); many source IPs → one destination, same TTL</td></tr>
+<tr><td><b>ARP poisoning</b></td><td>"duplicate use of IP detected"; filter <b>arp.duplicate-address-detected</b> (one IP, two MACs)</td></tr>
+<tr><td><b>Malware</b></td><td>Connections on odd ports, e.g. port <b>1177</b> = <b>njRAT</b> trojan (check speedguide.net)</td></tr>
+</table>
+<p><b>Passive</b> sniffing works on <b>hubs</b>; <b>active</b> sniffing (MAC flooding, ARP poisoning) is needed on <b>switches</b> and leads to MITM attacks.</p>`,
+      quiz: [
+        ["Which Wireshark filter shows failed FTP logins?", "ftp.response.code == 530", "ftp.response.code == 230", "tcp.flags==0x003", "arp.duplicate-address-detected"],
+        ["Which filter detects a SYN-FIN flood?", "tcp.flags==0x003", "tcp.port==23", "ip.addr == 10.0.0.4", "ftp.response.code == 530"],
+        ["One IP address mapped to two MAC addresses suggests:", "ARP poisoning", "SYN flood", "SQL injection", "Normal traffic"],
+        ["Wireshark treats MAC-flooded packets as:", "Malformed packets", "Encrypted packets", "DNS queries", "Normal ACKs"],
+        ["Port 1177 in the slides is linked to the:", "njRAT trojan", "HTTP server", "SMTP server", "DNS service"]
+      ]
+    }
+  ],
+  review: [
+    ["Network forensics can reveal:", "The source of an incident and the intrusion path", "Only the victim's password", "Only browser history", "The registry hives"],
+    ["Detecting an ongoing attack is:", "Real-time analysis", "Postmortem analysis", "Static analysis", "Data reduction"],
+    ["Which is a wireless-specific attack?", "Rogue access point", "SQL injection", "Buffer overflow", "Cookie poisoning"],
+    ["Many requests for the same file is an example of:", "An IoC", "Normalization", "A DHCP field", "A registry hive"],
+    ["Session data includes:", "Source/destination IPs and ports, start time, data amount", "Full packet payloads", "Only IDS alerts", "Registry keys"],
+    ["Statistical data gives:", "An overall profile such as average packet size and rate", "Every packet's contents", "Only alerts", "User passwords"],
+    ["Which step of event correlation comes first?", "Event aggregation", "Root cause analysis", "Event filtering", "Event masking"],
+    ["Windows clients with a Linux firewall need:", "Cross-platform correlation", "Same-platform correlation", "No correlation", "Route correlation only"],
+    ["Firewalls log:", "Source and destination, ports, time and date, priority", "Only usernames", "Only EXIF data", "Prefetch files"],
+    ["In Check Point logs, orange means:", "Suspicious but accepted", "Blocked", "Accepted normally", "Encrypted"],
+    ["Cisco firewall message 106020 refers to:", "A teardrop fragment", "A Land attack", "An IP spoof", "A successful login"],
+    ["Check Point IPS logs are viewed in:", "SmartView Tracker", "Event Viewer", "Redline", "Kippo"],
+    ["Which is a general indicator of intrusion in IDS logs?", "Requests targeted at known vulnerabilities", "A scheduled backup", "A normal DNS lookup", "A printer job"],
+    ["Cisco syslog level 3 is:", "Error", "Critical", "Warning", "Notification"],
+    ["%SEC-6-IPACCESSLOGP means:", "A packet matched the access list log criteria", "The router crashed", "A DHCP lease expired", "An email was sent"],
+    ["Outgoing router logs can also include the:", "URL accessed and its IP", "User's password", "Registry hive", "EXIF data"],
+    ["Sniffers put the network card in:", "Promiscuous mode", "Safe mode", "Sleep mode", "Airplane mode"],
+    ["tcpdump is a:", "Command-line packet sniffer for Unix", "Windows registry tool", "Browser history viewer", "Honeypot"],
+    ["Which filter shows successful FTP logins?", "ftp.response.code == 230", "ftp.response.code == 530", "tcp.flags==0x003", "tcp.port==23"],
+    ["Active sniffing is needed on:", "Switch-based networks", "Hub-based networks", "Air-gapped PCs", "Printers"]
+  ]
+};
+</script>
+<script src="app.js"></script>
+</body>
+</html>

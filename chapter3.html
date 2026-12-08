@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 3 – Investigating Web Attacks (Module 09)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap" id="main"></main>
+<script>
+window.PAGE = {
+  id: "c3",
+  title: "Chapter 3 · Investigating Web Attacks (Module 09)",
+  intro: `\u003cp>Web application forensics, reading IIS and Apache logs, checking a Windows web server, and finding XSS and SQL injection in logs.\u003c/p>`,
+  prev: ["chapter2.html", "Previous Chapter"],
+  next: ["chapter4.html", "Next Chapter"],
+  topics: [
+    {
+      title: "Web application forensics basics",
+      html: `
+<ul>
+<li><b>Web application forensics</b> = tracing a web attack back to find its <b>origin</b> and <b>how</b> it got in, by collecting logs and configuration files from the web server, application server, database server and system events.</li>
+<li><b>Challenges</b>: traces are spread over many components; little or <b>no downtime</b> allowed; <b>huge volumes of logs</b>; need knowledge of many servers and apps; tracing is hard behind <b>reverse proxies and anonymizers</b>.</li>
+<li><b>Indicators of a web attack</b>: customers can't access services, suspicious account activity, data leakage, URLs redirecting to wrong sites, <b>page defacement</b>, slow network, <b>frequent server reboots</b>.</li>
+<li><b>Threats</b> (18): cookie poisoning, unvalidated input, directory traversal, CSRF, injection flaws, SQL injection, XSS, buffer overflow, improper error handling, parameter/form tampering, sensitive data exposure, security misconfiguration, broken access control, DoS, information leakage, insufficient logging, broken authentication, log tampering.</li>
+</ul>
+<h3>Investigation methodology (8 steps)</h3>
+<ol>
+<li>Interview people to get information.</li>
+<li>Find the servers involved, take them offline and <b>seize</b> them forensically.</li>
+<li><b>Image</b> and duplicate them.</li>
+<li><b>Collect logs</b>: web, application and DB server, WAF, system events, SIEM, IDS, plus config files.</li>
+<li>Protect log integrity with <b>encryption and checksums</b>.</li>
+<li>Analyse <b>working copies</b> and correlate to build the chain of events.</li>
+<li><b>Trace the attacking IP</b>.</li>
+<li><b>Document</b> every step.</li>
+</ol>`,
+      quiz: [
+        ["Which is a challenge in web application forensics?", "Very limited or no downtime allowed", "Too few logs", "Only one server is involved", "Logs are always in one format"],
+        ["Which is an indicator of a web attack?", "Web page defacement", "A scheduled update", "Normal page load times", "A successful backup"],
+        ["Tracing an attacker is especially hard behind:", "Reverse proxies and anonymizers", "Local printers", "Firewalls that log everything", "Static web pages"],
+        ["To protect log integrity, investigators use:", "Encryption and checksums", "Deleting old logs", "Editing the originals", "Screenshots only"],
+        ["Investigators analyse:", "Working copies of the collected logs", "The original logs directly", "Only the IDS dashboard", "Only interviews"]
+      ]
+    },
+    {
+      title: "IIS logs",
+      html: `
+<ul>
+<li><b>IIS</b> (Internet Information Services) is Microsoft's web server. Main parts: <b>HTTP.sys</b> (protocol stack), <b>WWW service</b>, <b>WAS</b> (Windows Activation Service), application pools, ApplicationHost.config.</li>
+<li>IIS logs are <b>ASCII text</b>, stored by default in <b>%SystemDrive%\\inetpub\\logs\\LogFiles</b>. They record client IP, username, date/time, request type and target.</li>
+</ul>
+\u003ctable>
+<tr><th>Field</th><th>Example</th><th>Meaning</th></tr>
+<tr><td>date time</td><td>2019-12-12 06:11:41</td><td>When the entry was logged</td></tr>
+<tr><td>s-ip</td><td>192.168.0.10</td><td>Server IP</td></tr>
+<tr><td><b>cs-method</b></td><td>GET</td><td>Request method</td></tr>
+<tr><td><b>cs-uri-stem</b></td><td>/images/.../bg_body_1.jpg</td><td>File requested</td></tr>
+<tr><td><b>cs-uri-query</b></td><td>-</td><td>Query string (none here)</td></tr>
+<tr><td>s-port</td><td>80</td><td>Server port</td></tr>
+<tr><td>cs-username</td><td>-</td><td>User (- = anonymous)</td></tr>
+<tr><td>c-ip</td><td>192.168.0.27</td><td>Client IP</td></tr>
+<tr><td>cs(User-Agent)</td><td>Mozilla/5.0...</td><td>Client's browser</td></tr>
+<tr><td>cs(Referer)</td><td>http://...</td><td>Page that linked here</td></tr>
+<tr><td><b>sc-status</b></td><td>200</td><td>Request succeeded</td></tr>
+<tr><td>time-taken</td><td>365</td><td>Milliseconds</td></tr>
+\u003c/table>`,
+      quiz: [
+        ["IIS logs are stored by default in:", "%SystemDrive%\\inetpub\\logs\\LogFiles", "/var/log/apache2", "C:\\Windows\\System32\\dhcp", "C:\\Windows\\Prefetch"],
+        ["In an IIS log, cs-username shown as \"-\" means:", "The user was anonymous", "The request failed", "The server is down", "The user is the admin"],
+        ["The IIS field that shows the file requested is:", "cs-uri-stem", "cs-uri-query", "sc-status", "s-port"],
+        ["sc-status 200 means:", "The request was fulfilled without error", "File not found", "Server error", "Forbidden"],
+        ["The time-taken field is measured in:", "Milliseconds", "Seconds", "Minutes", "Bytes"]
+      ]
+    },
+    {
+      title: "Apache logs",
+      html: `
+<ul>
+<li><b>Apache HTTP Server</b> runs on many OSes. It writes two logs: the <b>access log</b> (requests processed) and the <b>error log</b> (diagnostics and errors).</li>
+<li><b>Access log locations</b>: Red Hat/CentOS/Fedora <b>/var/log/httpd/access_log</b>; Debian/Ubuntu <b>/var/log/apache2/access.log</b>; FreeBSD /var/log/httpd-access.log.</li>
+<li><b>Error log locations</b>: /var/log/httpd/error_log; /var/log/apache2/error.log; /var/log/httpd-error.log.</li>
+</ul>
+<h3>Common Log Format: "%h %l %u %t \\"%r\\" %>s %b"</h3>
+\u003ctable>
+<tr><th>Code</th><th>Example</th><th>Meaning</th></tr>
+<tr><td>%h</td><td>10.10.10.10</td><td>Client IP</td></tr>
+<tr><td>%l</td><td>–</td><td>Ident (not available)</td></tr>
+<tr><td>%u</td><td>Jason</td><td>User ID</td></tr>
+<tr><td>%t</td><td>[17/Aug/2019:00:12:34 +0300]</td><td>Time received</td></tr>
+<tr><td>"%r"</td><td>"GET /images/... HTTP/1.0"</td><td>Request line</td></tr>
+<tr><td>%>s</td><td>500</td><td>Status code</td></tr>
+<tr><td>%b</td><td>1458</td><td>Size returned (bytes)</td></tr>
+\u003c/table>
+\u003cp><b>Combined Log Format</b> = Common format + <b>Referer</b> (previous page) + <b>User-agent</b> (platform and browser).\u003c/p>
+\u003cp><b>Error log entry</b> includes: date/time, <b>severity</b>, process and thread ID, client IP, message (e.g. "File not found") and the object requested.\u003c/p>`,
+      quiz: [
+        ["The two Apache log types are:", "Access log and error log", "System and security logs", "IIS and SIEM logs", "Debug and trace logs"],
+        ["On Debian/Ubuntu, the Apache access log is at:", "/var/log/apache2/access.log", "/var/log/httpd/access_log", "C:\\inetpub\\logs", "/var/log/httpd-access.log"],
+        ["In the Apache common log format, %h is the:", "Client IP address", "Status code", "User ID", "Bytes sent"],
+        ["%>s in an Apache log is the:", "HTTP status code", "Host name", "Time", "Referer"],
+        ["The combined log format adds which two fields?", "Referer and User-agent", "Severity and PID", "Server IP and port", "Username and password"]
+      ]
+    },
+    {
+      title: "Investigating a Windows web server",
+      html: `
+\u003ctable>
+<tr><th>Check</th><th>Command</th></tr>
+<tr><td>Event logs (event log service stopped? Windows File Protection inactive? Telnet running? failed logins/lockouts?)</td><td><b>eventvwr.msc</b></td></tr>
+<tr><td>File shares and their purpose</td><td><b>net view &lt;IP&gt;</b></td></tr>
+<tr><td>Users with open sessions</td><td><b>net session</b></td></tr>
+<tr><td>Sessions opened to other systems</td><td><b>net use</b></td></tr>
+<tr><td>NetBIOS over TCP/IP activity</td><td><b>nbtstat -S</b></td></tr>
+<tr><td>Unusual listening TCP/UDP ports</td><td><b>netstat -na</b></td></tr>
+<tr><td>Scheduled tasks</td><td><b>schtasks.exe</b></td></tr>
+<tr><td>New accounts in the admin group</td><td><b>lusrmgr.msc</b></td></tr>
+<tr><td>Unexpected processes</td><td><b>taskmgr</b></td></tr>
+<tr><td>Unusual network services</td><td><b>net start</b></td></tr>
+<tr><td>Sudden drop in free space</td><td><b>dir</b></td></tr>
+\u003c/table>`,
+      quiz: [
+        ["Which command opens the Windows Event Viewer?", "eventvwr.msc", "lusrmgr.msc", "schtasks.exe", "net start"],
+        ["To check for new accounts added to the administrators group, use:", "lusrmgr.msc", "netstat -na", "nbtstat -S", "dir"],
+        ["Which command lists scheduled tasks?", "schtasks.exe", "net use", "net view", "taskmgr"],
+        ["Which command shows sessions opened with other systems?", "net use", "net session", "net start", "net view"],
+        ["A sudden decrease in free disk space is checked with:", "dir", "eventvwr.msc", "nbtstat -S", "net start"]
+      ]
+    },
+    {
+      title: "Investigating XSS attacks",
+      html: `
+<ul>
+<li><b>XSS</b> uses HTML tags such as &lt;script&gt;, &lt;IMG&gt;, &lt;INPUT&gt;, &lt;BODY&gt;.</li>
+<li>Attackers <b>obfuscate</b> to avoid WAFs and IDS: <b>toggle case</b> (&lt;sCRipT&gt;), <b>hex encoding</b> (%3cscript%3e), <b>double encoding</b> (%253c), in-line comments, char encoding, replaced keywords, white-space tricks.</li>
+<li>Search web server logs, IDS logs and SIEM alerts with <b>regex</b> for HTML tags and their hex equivalents, e.g. <b>/((\\%3C)|&lt;)[^\\n]+((\\%3E)|&gt;)/I</b> catches all XSS attempts; <b>/(javascript|vbscript|script|embed|object|iframe|frameset)/i</b> catches tag-based XSS.</li>
+</ul>
+<h3>Decoding table</h3>
+\u003ctable><tr><th>Hex</th><td>%3C</td><td>%3E</td><td>%28</td><td>%29</td><td>%2F</td></tr><tr><th>Char</th><td>&lt;</td><td>&gt;</td><td>(</td><td>)</td><td>/</td></tr>\u003c/table>
+<ul>
+<li><b>Apache log example</b>: %3Cscript%3Ealert%28XSS%29%3C%2Fscript%3E decodes to &lt;script&gt;alert(XSS)&lt;/script&gt;. A <b>200</b> status means the server processed it. If it's <b>stored XSS</b>, it runs every time someone visits the page.</li>
+<li><b>Snort</b> and <b>SIEM (Splunk)</b> alerts give the attacker IP and port, target IP and port 80, and the date/time.</li>
+</ul>`,
+      quiz: [
+        ["%3C decodes to:", "<", ">", "(", "/"],
+        ["Writing \u003csCRipT> instead of \u003cscript> is which obfuscation technique?", "Toggle case", "Hex encoding", "Double encoding", "White-space manipulation"],
+        ["%253c is an example of:", "Double encoding", "Toggle case", "Plain text", "Base64"],
+        ["A 200 status code next to an XSS request means:", "The server processed the request", "The request was blocked", "File not found", "Server crashed"],
+        ["In stored XSS, the script:", "Runs whenever a user visits that page", "Runs only once", "Never runs", "Only affects the attacker"]
+      ]
+    },
+    {
+      title: "Investigating SQL injection",
+      html: `
+<ul>
+<li>Look in <b>IDS logs</b>, <b>web server logs</b> and <b>SIEM alerts</b>.</li>
+<li>Typical log signature: <b>/login.asp?username=blah' or 1=1 –</b>, or <b>exec master..xp_cmdshell</b>.</li>
+<li>Search with regex for SQL <b>meta-characters</b>: single quote <b>'</b> (%27), double dash <b>--</b>, equals <b>=</b> (%3D), semicolon <b>;</b> (%3B), hash <b>#</b> (%23).
+  <ul><li>Meta-characters: /(\\%27)|(\\')|(\\-\\-)|(\\%23)|(#)/ix</li>
+  <li>Typical attack (quote + "or"): /\\w*((\\%27)|(\\'))((\\%6F)|o|(\\%4F))((\\%72)|r|(\\%52))/ix</li>
+  <li><b>UNION</b> attack: /((\\%27)|(\\'))union/ix</li>
+  <li><b>MSSQL</b> attack: /exec(\\s|\\+)+(s|x)p\\w+/ix</li></ul></li>
+<li><b>IIS log example</b>: Id=ORD-001%27%20or%201=1;-- decodes to <b>' or 1=1;--</b>. With status <b>200</b>, the attacker bypassed authentication and read order data. The user-agent showed a Linux machine.</li>
+</ul>`,
+      quiz: [
+        ["Which characters are SQL meta-characters to search for?", "' -- = ;", "< > ( )", "@ & $ !", "{ } [ ]"],
+        ["%27 decodes to:", "A single quote '", "A semicolon ;", "An equals sign =", "A hash #"],
+        ["' or 1=1-- is a sign of:", "SQL injection", "XSS", "SYN flood", "ARP poisoning"],
+        ["exec master..xp_cmdshell in a log suggests an attack on:", "MSSQL server", "Apache error log", "DHCP", "SMTP"],
+        ["Where should you look for SQL injection evidence?", "IDS logs, web server logs and SIEM alerts", "Only browser cookies", "Only the registry", "Only prefetch files"]
+      ]
+    }
+  ],
+  review: [
+    ["Web application forensics aims to find:", "The origin of the attack and how it got in", "Only the server's hardware", "The victim's browser history only", "Wi-Fi passwords"],
+    ["Which is NOT one of the 8 investigation steps?", "Delete suspicious logs", "Interview people", "Trace the attacking IP", "Document every step"],
+    ["Frequent server reboots can indicate:", "A web attack", "Normal maintenance only", "A printer problem", "A good backup"],
+    ["IIS's HTTP protocol stack is:", "HTTP.sys", "Svchost.exe", "httpd.conf", "WAS.exe"],
+    ["IIS log files are:", "ASCII text", "Binary only", "Encrypted", "Images"],
+    ["In an IIS log, c-ip is the:", "Client IP address", "Server IP", "Port", "Status"],
+    ["cs(Referer) shows:", "The page that linked to the site", "The browser type", "The status code", "The username"],
+    ["On Red Hat, the Apache error log is at:", "/var/log/httpd/error_log", "/var/log/apache2/error.log", "C:\\inetpub\\logs", "/var/log/syslog"],
+    ["In the Apache common log, %u is the:", "User ID", "Client IP", "Bytes", "Time"],
+    ["%b in an Apache log is the:", "Size of the object returned in bytes", "Browser", "Status code", "Request line"],
+    ["An Apache error log entry includes:", "Severity, process/thread ID, client IP and message", "Only the user agent", "Only the referer", "Cookies"],
+    ["nbtstat -S checks:", "NetBIOS over TCP/IP activity", "Scheduled tasks", "Event logs", "Free disk space"],
+    ["netstat -na is used to find:", "Unusual listening TCP/UDP ports", "New admin accounts", "Scheduled tasks", "Browser history"],
+    ["net start shows:", "Running network services", "Open files", "Users with sessions", "Shares on a remote IP"],
+    ["Which HTML tags are commonly used in XSS?", "\u003cscript>, \u003cIMG>, \u003cINPUT>, \u003cBODY>", "\u003ch1>, \u003cp>, \u003cbr>", "\u003ctable> only", "\u003chead> only"],
+    ["%2F decodes to:", "/", "<", ";", "'"],
+    ["Snort alerts for XSS show:", "Attacker IP/port and target IP/port", "Only the browser", "Registry keys", "DHCP leases"],
+    ["The regex /((\\%27)|(\\'))union/ix detects:", "UNION-based SQL injection", "XSS image tags", "SYN floods", "MSSQL commands"],
+    ["In the IIS SQLi example, a 200 status meant:", "The attacker bypassed authentication and accessed data", "The attack was blocked", "The page was not found", "The server crashed"],
+    ["Which SIEM tool appears in the module's examples?", "Splunk", "Redline", "Kippo", "ESEDatabaseView"]
+  ]
+};
+</script>
+<script src="app.js"></script>
+</body>
+</html>

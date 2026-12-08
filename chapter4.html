@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 4 – Investigating Email Crimes (Module 11)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap" id="main"></main>
+<script>
+window.PAGE = {
+  id: "c4",
+  title: "Chapter 4 · Investigating Email Crimes (Module 11)",
+  intro: `<p>How email works, the parts of an email, email crimes, and the 6 investigation steps, with header analysis in detail.</p>`,
+  prev: ["chapter3.html", "Previous Chapter"],
+  next: ["final.html", "Next: Final Practice"],
+  topics: [
+    {
+      title: "The email system and its components",
+      html: `
+<ul>
+<li>Email uses a <b>client-server</b> architecture: the client sends to a central server, which routes it to the destination.</li>
+</ul>
+<table>
+<tr><th>Component</th><th>Job</th><th>Examples</th></tr>
+<tr><td><b>MUA</b> (Mail User Agent)</td><td>Email client to read, write and send</td><td>Standalone: Outlook, Thunderbird. Web: Gmail, Yahoo, AOL</td></tr>
+<tr><td><b>MTA</b> (Mail Transfer Agent)</td><td>Mail server that accepts and <b>routes</b> mail</td><td>Sendmail, Exim, Postfix</td></tr>
+<tr><td><b>MDA</b> (Mail Delivery Agent)</td><td>Receives from the MTA and <b>stores in the recipient's mailbox</b></td><td>Dovecot</td></tr>
+</table>
+<table>
+<tr><th>Protocol</th><th>Port</th><th>Notes</th></tr>
+<tr><td><b>SMTP</b></td><td><b>25</b></td><td>Outgoing mail; sender's SMTP server talks to the receiver's SMTP server</td></tr>
+<tr><td><b>POP3</b></td><td><b>110</b></td><td>Downloads mail to the disk and <b>removes it from the server</b></td></tr>
+<tr><td><b>IMAP</b></td><td><b>143</b> (IMAPS <b>993</b>)</td><td><b>Keeps mail on the server</b>, so it works on many devices</td></tr>
+</table>
+<p><b>Flow:</b> Bob's MUA → SMTP → MTA → SMTP → MTA → SMTP → MDA → POP3/IMAP → Alice's MUA.</p>`,
+      quiz: [
+        ["Which component stores the email in the recipient's mailbox?", "MDA", "MUA", "MTA", "SMTP client"],
+        ["Postfix and Sendmail are examples of:", "MTAs", "MUAs", "MDAs", "Web clients"],
+        ["SMTP servers listen on port:", "25", "110", "143", "993"],
+        ["Which protocol deletes mail from the server after downloading it?", "POP3", "IMAP", "SMTP", "IMAPS"],
+        ["IMAPS (IMAP over SSL) uses port:", "993", "143", "110", "25"]
+      ]
+    },
+    {
+      title: "Email message parts and email crimes",
+      html: `
+<ul>
+<li><b>Header</b>: origin info: To, Cc, Bcc, From, Message-ID, Reply-To, Sender, Subject, MIME-Version, Priority, routing and time.</li>
+<li><b>Body</b>: the message, in HTML or plain text, with images and links.</li>
+<li><b>Signature</b>: identity or designation of the sender.</li>
+</ul>
+<table>
+<tr><th>Crimes <b>committed by sending</b> emails</th><th>Crimes <b>supported by</b> emails</th></tr>
+<tr><td>Spamming, mail bombing, mail storms, phishing</td><td>Identity fraud, cyberstalking, child abduction, child pornography</td></tr>
+</table>
+<p><b>6 investigation steps:</b> 1) Seize the computer and email accounts → 2) Acquire the email data → 3) Examine the messages → 4) Retrieve the headers → 5) Analyse the headers → 6) Recover deleted messages.</p>
+<ul>
+<li><b>Step 1</b>: get a <b>search warrant</b> covering on-site examination of the computer and the email server. Seize accounts by changing the password (from the suspect or the mail server).</li>
+</ul>`,
+      quiz: [
+        ["Which part of an email contains Message-ID, From and Subject?", "Header", "Body", "Signature", "Attachment"],
+        ["Mail bombing is a crime:", "Committed by sending emails", "Supported by emails", "Not related to email", "Committed only on paper"],
+        ["Cyberstalking is a crime:", "Supported by emails", "Committed by sending emails only", "Of hardware theft", "Of DHCP spoofing"],
+        ["The first step in an email crime investigation is:", "Seizing the computer and email accounts", "Analysing headers", "Recovering deleted emails", "Examining attachments"],
+        ["Before seizing, investigators need a:", "Search warrant", "New email account", "Spam filter", "VPN"]
+      ]
+    },
+    {
+      title: "Acquiring and examining email data",
+      html: `
+<ul>
+<li>Two scenarios: a <b>desktop email client</b> or a <b>web-based account</b>. Each needs a different acquisition method.</li>
+<li>Desktop clients keep <b>local folders and archives</b>. Gather <b>all</b> files, because archives can be split into several files.</li>
+</ul>
+<table>
+<tr><th>Outlook file</th><th>Used by</th><th>Default location</th></tr>
+<tr><td><b>.pst</b> (Personal Storage Table)</td><td>Some POP accounts; also <b>archives</b></td><td>C:\\Users\\%USERNAME%\\Documents\\Outlook Files</td></tr>
+<tr><td><b>.ost</b> (Offline Storage Table)</td><td>Exchange, Office 365, IMAP</td><td>C:\\Users\\%USERNAME%\\AppData\\Local\\Microsoft\\Outlook</td></tr>
+</table>
+<ul>
+<li>Outlook <b>AutoArchive</b> location: File → Options → Advanced → AutoArchive Settings (saved as .pst).</li>
+<li><b>Thunderbird</b> (mbox files): acquire with <b>SysTools MailPro+</b> (six views; export the evidence).</li>
+</ul>
+<h3>Step 3: examine the message</h3>
+<ul>
+<li><b>Subject</b>: spam creates <b>urgency</b>.</li>
+<li><b>Sender address</b>: often <b>spoofed</b> (e.g. "bank support" using a Gmail address).</li>
+<li><b>Body</b>: links that lure users into giving details.</li>
+<li><b>Attachments</b>: may hide JavaScript, VBScript or .exe. Open them only in a <b>controlled forensic environment</b>.</li>
+</ul>`,
+      quiz: [
+        ["Exchange, Office 365 and IMAP accounts store a copy of the mailbox in:", ".ost files", ".pst files", ".mbox files", ".edb files"],
+        ["Outlook archived data is saved as:", ".pst", ".ost", ".eml", ".log"],
+        ["Which tool acquires Thunderbird local email files?", "SysTools MailPro+", "Wireshark", "Redline", "ChromeHistoryView"],
+        ["Why gather all local archive files?", "Archives can be split into multiple files", "They are always encrypted", "Only one file holds all mail", "To save time"],
+        ["Suspicious attachments should be examined:", "In a controlled forensic environment", "On the suspect's computer", "By forwarding them", "Never"]
+      ]
+    },
+    {
+      title: "Retrieving and analysing email headers",
+      html: `
+<ul>
+<li><b>Retrieving headers</b>: Outlook desktop: open the email → File → <b>Properties</b> → Internet headers. Outlook.com: More actions → <b>View message details</b>. Gmail: More → <b>Show original</b>. Copy into a text editor and save.</li>
+</ul>
+<table>
+<tr><th>Field</th><th>What to look for</th></tr>
+<tr><td>Timestamp, To, Subject</td><td>When sent, recipient, subject</td></tr>
+<tr><td><b>From</b></td><td>Can be <b>forged</b> in spam</td></tr>
+<tr><td><b>Message-ID</b></td><td>Globally unique (RFC 2822). Before "@" = timestamp (Unix epoch); after "@" = the <b>FQDN</b> of the sending server</td></tr>
+<tr><td><b>MIME-Version</b></td><td>Supports non-text attachments; default <b>1.0</b></td></tr>
+<tr><td><b>Received</b></td><td><b>Cannot be forged</b>. Read from the <b>bottom</b> (closest to the source) <b>to the top</b></td></tr>
+<tr><td><b>Return-Path</b></td><td>Bounce address. If it differs from the sender, it usually means <b>spoofing</b></td></tr>
+<tr><td><b>Received-SPF</b></td><td>SPF lists the servers allowed to send for a domain. A <b>fail/softfail</b> points to spam or spoofing</td></tr>
+<tr><td><b>DKIM-Signature</b></td><td>Cryptographic proof the email came from the sending domain</td></tr>
+</table>
+<p><b>DKIM fields:</b> v= version (always 1) · a= algorithm (sha256) · c= canonicalization (header/body) · <b>d= sender's domain</b> · s= selector for the DNS public key · <b>t= timestamp</b> (should match Received and Message-ID) · bh= body hash (Base64) · b= the signature (built from the fields in h=).</p>
+<p><b>Checking the address</b>: <b>Email Dossier</b> (CentralOps.net) checks validity and MX records using SMTP sessions, <b>without sending email</b>. Others: Email Address Verifier, Email Checker, G-Lock Email Verifier.</p>`,
+      quiz: [
+        ["Which header entries cannot be forged?", "Received headers", "From", "Subject", "Reply-To"],
+        ["Received headers should be read starting from the:", "Bottom (closest to the source)", "Top", "Middle", "Subject line"],
+        ["A Return-Path different from the sender address usually indicates:", "Email spoofing", "A normal reply", "An attachment", "A read receipt"],
+        ["In a DKIM signature, d= refers to the:", "Sender's domain", "Algorithm", "Body hash", "Version"],
+        ["In Gmail, headers are viewed with:", "Show original", "View message details", "File → Properties", "Inspect Document"]
+      ]
+    },
+    {
+      title: "A suspicious email case and recovering deleted mail",
+      html: `
+<h3>Case steps from the module</h3>
+<ol>
+<li><b>Examine the message</b>: urgency asking the user to log in to Twitter.</li>
+<li><b>Check the link</b> in a controlled environment: it goes to a <b>private IP (10.0.0.32/explore)</b>, not Twitter, so it's a scam.</li>
+<li><b>Received headers</b> (bottom up): sent from <b>emkei.cz</b> (93.99.104.210), a fake-mailer site, so it's spoofed.</li>
+<li><b>Originating IP</b>: look it up (whatismyipaddress); registered to Liberty Global, Czechia.</li>
+<li><b>Received-SPF</b>: <b>softfail</b>, meaning the sender's domain doesn't allow that IP to send.</li>
+<li><b>Sender validity</b>: Email Dossier says the address is valid, so the account may be <b>compromised</b> or obtained by social engineering.</li>
+<li><b>Message-ID</b>: FQDN is <b>localhost</b> instead of mail.gmail.com, so it's spoofed.</li>
+</ol>
+<h3>Step 6: recovering deleted email</h3>
+<ul>
+<li>Deleted mail sits in the <b>Trash / Deleted Items</b> folder until that is emptied.</li>
+<li><b>Outlook</b>: after emptying Deleted Items, mail goes to <b>unallocated space</b>. It can be recovered if that space hasn't been overwritten.</li>
+<li><b>Thunderbird</b>: mail deleted from the Trash of Local Folders can be <b>fully</b> recovered.</li>
+<li>Recovery depends on the email client and how soon you try. Tool: <b>Paraben's Electronic Evidence Examiner</b> recovers the body, attachments and RFC headers from .pst files.</li>
+</ul>`,
+      quiz: [
+        ["In the case study, the email link pointed to:", "A private IP address (10.0.0.32)", "Twitter's real login page", "Gmail", "A PDF file"],
+        ["The originating site emkei.cz suggests:", "Email spoofing", "A legitimate bank", "A DHCP server", "A web server log"],
+        ["An SPF softfail means:", "The sender's domain does not permit that server IP to send for it", "The email is fully verified", "The attachment is safe", "The mailbox is full"],
+        ["A Message-ID with \"localhost\" as the FQDN indicates:", "A spoofed message", "A normal Gmail message", "An encrypted message", "A deleted message"],
+        ["Which tool recovers deleted emails from Outlook .pst files?", "Paraben's Electronic Evidence Examiner", "Wireshark", "Email Dossier", "ESEDatabaseView"]
+      ]
+    }
+  ],
+  review: [
+    ["Email systems use which architecture?", "Client-server", "Peer-to-peer only", "Mainframe", "Bus"],
+    ["Gmail and Yahoo are examples of:", "Web-based MUAs", "MTAs", "MDAs", "SMTP servers"],
+    ["Dovecot is an example of an:", "MDA", "MTA", "MUA", "IMAP client"],
+    ["POP3 servers listen on port:", "110", "25", "143", "993"],
+    ["Which protocol keeps emails on the server for multiple devices?", "IMAP", "POP3", "SMTP", "FTP"],
+    ["The email body may contain:", "HTML or plain text with images and links", "Only the Message-ID", "Only the Received headers", "Only DKIM"],
+    ["Phishing is a crime:", "Committed by sending emails", "Supported by emails only", "Unrelated to email", "Only offline"],
+    ["Step 4 of the investigation is:", "Retrieving email headers", "Recovering deleted emails", "Seizing the computer", "Acquiring data"],
+    [".pst files are stored by default in:", "Documents\\Outlook Files", "AppData\\Local\\Microsoft\\Outlook", "C:\\Windows\\Prefetch", "/var/log/mail"],
+    ["Spam subjects usually try to create a sense of:", "Urgency", "Calm", "Boredom", "Humour"],
+    ["A bank support email sent from a Gmail address is:", "Suspicious (likely spoofed)", "Always genuine", "A DKIM field", "A Received header"],
+    ["In Outlook.com, headers are found under:", "View message details", "Show original", "File → Properties", "Inspect Document"],
+    ["The part of the Message-ID before \"@\" contains a:", "Timestamp", "Password", "Domain name", "Port number"],
+    ["The default MIME-Version is:", "1.0", "2.0", "0.9", "3.1"],
+    ["SPF lets organizations list:", "Servers allowed to send email for their domain", "Their customers' passwords", "Browser cookies", "Firewall rules"],
+    ["In a DKIM signature, t= should match or be close to the time in:", "The Received header and Message-ID", "The subject line", "The signature block", "The attachment"],
+    ["The DKIM a= field shows the:", "Algorithm used (e.g. sha256)", "Sender's domain", "Selector", "Body text"],
+    ["Email Dossier checks an address by:", "Starting SMTP sessions without sending email", "Sending a test email", "Reading the registry", "Capturing packets"],
+    ["In Outlook, mail deleted from Deleted Items goes to:", "Unallocated space on the drive", "The cloud only", "The registry", "The prefetch folder"],
+    ["Mail deleted from Thunderbird's Local Folders Trash can be:", "Completely recovered", "Never recovered", "Recovered only from the registry", "Recovered only from DHCP logs"]
+  ]
+};
+</script>
+<script src="app.js"></script>
+</body>
+</html>
